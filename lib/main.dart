@@ -5,7 +5,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,8 +19,6 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(
-          fontFamily: 'Josefin',
-
           // ignore: prefer_const_constructors
           outlinedButtonTheme: OutlinedButtonThemeData(
               style: OutlinedButton.styleFrom(
@@ -81,46 +78,33 @@ class _MyHomePageState extends State<MyHomePage> {
   ];
 
   bool isFavorited = false;
-  String val = "Super Mario";
-  String amiiboVal = "Super Smash Bros.";
+  // Bug fix: defaults were "Super Mario" / "Super Smash Bros.", which silently
+  // filtered every search and crashed the dropdowns before their lists loaded.
+  String val = "";
+  String amiiboVal = "";
   String sharedPrefKey = "lastSearched";
   List<String> urls = [];
-  List<String> previews = [];
+  // Bug fix: keep each result's own data so the detail dialog can show it.
+  List<Map<String, dynamic>> results = [];
 
-  String gameSeriesUrl = "https://www.amiiboapi.com/api/gameseries/";
-  String amiiboSeriesUrl = "https://www.amiiboapi.com/api/amiiboseries/";
-  List<String> favorites = [];
-  var gameSeriesUrls = [];
-  var amiibosSeriesUrls = [];
+  // Bug fix: AmiiboAPI moved from www.amiiboapi.com (now 404) to amiiboapi.org.
+  static const String apiBase = "https://amiiboapi.org/api";
+  String gameSeriesUrl = "$apiBase/gameseries/";
+  String amiiboSeriesUrl = "$apiBase/amiiboseries/";
+  List<String> gameSeriesUrls = [""];
+  List<String> amiibosSeriesUrls = [""];
   //Key for accessing the text form globally
   final _mFormID = GlobalKey<FormState>();
 
-  int selectedOption = 10;
-  String selectedOptionGameSeries = "Super Smash Bros.";
-  int previewLength = 0;
   int urlsLength = 0;
   String savingText = "";
-  Image sketch1 = Image.asset("assets/sketch1");
-  Image sketch2 = Image.asset("assets/sketch2");
 
   //Var to access the textform text field outside of the function
   var controllerCurrentSearch = TextEditingController();
 
-  String randomGIFKey = "iMDAqWBrA8oEO3UWov6u6yhB20sxLcWt";
-  String amiiboURL = "https://www.amiiboapi.com/api/amiibo/?";
-
-  String RandomGIFUrl =
-      "https://api.giphy.com/v1/gifs/random?api_key=iMDAqWBrA8oEO3UWov6u6yhB20sxLcWt&tag=&rating=g";
-
-  // String searchGIFUrl =
-  //     "https://api.giphy.com/v1/gifs/search?api_key=4ZuLBkCF6PYvczHtO8eA0iCOuqkh17Kw&q=dog&limit=25&offset=0&rating=g&lang=en";
-  var searchGifUrl = "https://api.giphy.com/v1/gifs/search?";
-
   String textboxResult = "";
   String foundText = "";
   late SharedPreferences prefs;
-
-  String flutterGifKey = "TPercNOHLl1h63nUULc4U6XLHcCV2Fs7";
 
   //Writing down ideas here. I want to have it so that I make a save button, changing my heart button to that.
   //The save button will basically take whatever image url it is related to, and save it into sharedPreferences with a key and its value
@@ -177,14 +161,6 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ),
                               ),
                               Divider(),
-                              Container(
-                                decoration:
-                                    BoxDecoration(color: Colors.purple[200]),
-                                child: Text(
-                                  "I worked on the project each day and made some tweaks here and there. However, I came into a massive roadblock though on one of the final nights, in which honestly I'm not too sure how it happened, but I think downloaded the sharedPreferences from pub.dev somehow corrupted my Flutter entirely. I had to do an emergency zoom call with the Professor Chin in order to solve this, and eventually after an hour or so, we were able to solve it. Professor Chin cited this as something that he's never seen before, in which I'm not sure whether to feel honored or another emotion instead.",
-                                  style: TextStyle(fontSize: 15),
-                                ),
-                              ),
                               Container(
                                 decoration:
                                     BoxDecoration(color: Colors.purple[200]),
@@ -348,10 +324,10 @@ class _MyHomePageState extends State<MyHomePage> {
         Center(
           child: ElevatedButton(
             onPressed: () {
-              validateText();
-              setState(() {
+              // Bug fix: only search when the form is valid.
+              if (validateText()) {
                 getSearchedAmiibo();
-              });
+              }
             },
             // ignore: prefer_const_constructors
             child: Text(
@@ -386,10 +362,9 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   //Gridview function - For displaying the searched results
-  Container gridViewBuilderContainer() {
-    return Container(
-      width: double.infinity,
-      height: 300,
+  Widget gridViewBuilderContainer() {
+    // Bug fix: a fixed 300px grid overflowed small screens; fill the rest.
+    return Expanded(
       // child: Image.network(urls[0]),
 
       child: GridView.builder(
@@ -410,8 +385,7 @@ class _MyHomePageState extends State<MyHomePage> {
                           return AlertDialog(
                             title: Center(
                               child: Text(
-                                "$textboxResult Image",
-                                selectionColor: Colors.white,
+                                "${results[index]["name"]}",
                               ),
                             ),
                             content: SingleChildScrollView(
@@ -422,14 +396,14 @@ class _MyHomePageState extends State<MyHomePage> {
 
                                   //Game Series
                                   Text(
-                                    "Game Series: $val",
+                                    "Game Series: ${results[index]["gameSeries"]}",
                                     style: TextStyle(
                                       color: Colors.white,
                                     ),
                                   ),
                                   //Amiibo Series
                                   Text(
-                                    "Amiibo Series: $amiiboVal",
+                                    "Amiibo Series: ${results[index]["amiiboSeries"]}",
                                     style: TextStyle(
                                       color: Colors.white,
                                     ),
@@ -481,6 +455,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
           ),
+          isExpanded: true,
           items: amiibosSeriesUrls.map((e) {
             // print("E is ${e}");
             return DropdownMenuItem(
@@ -511,6 +486,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
           ),
+          isExpanded: true,
           items: gameSeriesUrls.map((e) {
             // print("E is ${e}");
             return DropdownMenuItem(
@@ -520,7 +496,8 @@ class _MyHomePageState extends State<MyHomePage> {
           }).toList(),
           value: val,
           onChanged: (v) {
-            val = v.toString();
+            // Bug fix: missing setState
+            setState(() => val = v.toString());
           }),
     );
   }
@@ -534,9 +511,18 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
       child: TextFormField(
         controller: controllerCurrentSearch,
+        // Pressing Enter / the keyboard's search key now searches too.
+        textInputAction: TextInputAction.search,
+        onFieldSubmitted: (_) {
+          if (validateText()) getSearchedAmiibo();
+        },
+        // Bug fix: the docs said the name could be left blank, but the
+        // validator refused it. Blank is fine when a series is picked.
         validator: (value) {
-          if (value == null || value.isEmpty) {
-            return "Please enter something!";
+          if ((value == null || value.trim().isEmpty) &&
+              val.isEmpty &&
+              amiiboVal.isEmpty) {
+            return "Enter a name or pick a series!";
           }
           return null;
         },
@@ -560,150 +546,92 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  void getDropdownGameSeriesList(String request) async {
-    var response = await http.get(Uri.parse(request));
-    print("Response: ${response.statusCode}");
-    if (response.statusCode == 200) {
-      var jsonResponse = jsonDecode(response.body);
-      for (int i = 0; i < jsonResponse.length; i++) {
-        jsonResponse["amiibo"].forEach((a) {
-          gameSeriesUrls.add(a["name"]);
-        });
-        gameSeriesUrls = gameSeriesUrls.toSet().toList();
-        gameSeriesUrls.insert(0, "");
-      }
-      setState(() {});
+  // Loads a dropdown's options. Bug fix: the old version re-ran its loop per
+  // JSON key and could add duplicates; now it builds one sorted, unique list.
+  Future<List<String>> fetchSeriesNames(String request) async {
+    try {
+      final response = await http.get(Uri.parse(request));
+      if (response.statusCode != 200) return [""];
+      final List items = jsonDecode(response.body)["amiibo"];
+      final names = items.map((a) => a["name"].toString()).toSet().toList()
+        ..sort();
+      return ["", ...names];
+    } catch (e) {
+      return [""];
     }
   }
 
-  Future getSearchedAmiibo() async {
-    //In function string for the URL
-    String functionSearch = amiiboURL;
-    //Getting the textbox's result and trimming it of white space
-    textboxResult = controllerCurrentSearch.text;
-    textboxResult.trim();
-    // if (textboxResult.length > 1) {
-    //   functionSearch += "name=" + textboxResult;
-    // }
-    functionSearch += "name=" + textboxResult;
-
+  Future<void> getSearchedAmiibo() async {
+    // Bug fix: trim() returns a new string; the old code threw it away.
+    textboxResult = controllerCurrentSearch.text.trim();
     prefs.setString(sharedPrefKey, textboxResult);
 
-    print("Searched GIF URL with the textbox results is now: $functionSearch");
-    //Dropdown menus
-    if (val.length > 1) {
-      functionSearch += "&gameSeries=" + val.toString();
-    }
-    print(
-        "Searched GIF URL with the textbox results and game series is now: $functionSearch");
-    if (amiiboVal.length > 1) {
-      functionSearch += "&amiiboSeries=" + amiiboVal.toString();
-    } else {
-      functionSearch += "";
-    }
-    print(
-        "Searched GIF URL with the textbox results and game series and amiibo series is now: $functionSearch");
-    //Call process function after building the url fully, process will search the api and pull back the necessary information
-    processAmiboRequest(functionSearch);
+    // Bug fix: build the URL with Uri so names like "Banjo & Kazooie" are encoded.
+    final params = <String, String>{"name": textboxResult};
+    if (val.isNotEmpty) params["gameseries"] = val;
+    if (amiiboVal.isNotEmpty) params["amiiboSeries"] = amiiboVal;
+    final uri = Uri.parse("$apiBase/amiibo/").replace(queryParameters: params);
+    await processAmiboRequest(uri);
   }
 
-  void processAmiboRequest(var request) async {
-    var response = await http.get(Uri.parse(request));
-    //Printing out response code for testing
-    print("Response: ${response.statusCode}");
-
-    //If we get a good response, we continue!
-    if (response.statusCode == 200) {
-      var jsonResponse = jsonDecode(response.body);
-      urls.clear();
-      previews.clear();
-      favorites.clear();
-      print("Json Response is here: $jsonResponse");
-      for (var i = 0; i < jsonResponse.length; i++) {
-        jsonResponse["amiibo"].forEach((a) {
-          print("${a["image"]}");
-          previews.add(a["image"]);
-          urls.add(a["image"]);
-          // print("Preview: " + a["images"]["preview_gif"]["url"]);
-        });
+  Future<void> processAmiboRequest(Uri request) async {
+    List<Map<String, dynamic>> found = [];
+    try {
+      final response = await http.get(request);
+      if (response.statusCode == 200) {
+        final List items = jsonDecode(response.body)["amiibo"];
+        found = items.cast<Map<String, dynamic>>();
       }
-      // urls = urls.sublist();
-      // previews = previews.sublist(selectedOption);
-      previewLength = previews.length;
-      // previewLength = previewLength;
+    } catch (e) {
+      found = [];
+    }
+    if (!mounted) return;
+    // Bug fix: the grid never refreshed because this ran outside setState.
+    setState(() {
+      results = found;
+      urls = found.map((a) => a["image"].toString()).toList();
       urlsLength = urls.length;
-      // urlsLength = urlsLength;
-      print("Urls contains: $urls");
-      print("URLS LENGTH IS: ${urlsLength}");
-      print("Preview Length is: $previewLength");
-    } else if (response.statusCode == 404) {
-      print("Failed to return result");
+    });
+    // Bug fix: the new API answers "no results" with 200 and an empty list.
+    if (found.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text(
             "Your query failed to return any results. Please try a different search."),
         backgroundColor: Colors.red,
       ));
     }
-    //If not found then
   }
 
-  void getDropdownAmiiboSeriesList(String request) async {
-    var response = await http.get(Uri.parse(request));
-    print("Response: ${response.statusCode}");
-    if (response.statusCode == 200) {
-      var jsonResponse = jsonDecode(response.body);
-      for (int i = 0; i < jsonResponse.length; i++) {
-        jsonResponse["amiibo"].forEach((a) {
-          amiibosSeriesUrls.add(a["name"]);
-        });
-        amiibosSeriesUrls = amiibosSeriesUrls.toSet().toList();
-        amiibosSeriesUrls.insert(0, "");
-      }
-      setState(() {});
-    }
-  }
-
-  void validateText() {
-    if (_mFormID.currentState!.validate()) {
+  bool validateText() {
+    final valid = _mFormID.currentState!.validate();
+    if (valid) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text("Processing")));
     }
-  }
-
-  //Function to toggle the state of the favorites button, whether or not to add or remove from list
-  void toggleFavorites() {
-    setState(() {
-      if (isFavorited) {
-        isFavorited = false;
-        print("Unfavorited :( ");
-      } else {
-        isFavorited = true;
-        print("Favorited!");
-      }
-    });
+    return valid;
   }
 
   void clearFields() {
     controllerCurrentSearch.clear();
+    prefs.setString(sharedPrefKey, "");
+    // Bug fix: Clear left the old results on screen.
     setState(() {
-      // selectedOption = 10;
-      prefs.setString(sharedPrefKey, "");
+      results = [];
+      urls = [];
+      urlsLength = 0;
     });
-    previewLength = 0;
   }
 
   Future init() async {
     prefs = await SharedPreferences.getInstance();
-    getDropdownGameSeriesList(gameSeriesUrl);
-    getDropdownAmiiboSeriesList(amiiboSeriesUrl);
-    if (prefs.containsKey(sharedPrefKey) == false) {
-      prefs.setString(sharedPrefKey, "");
-    }
+    final lists = await Future.wait(
+        [fetchSeriesNames(gameSeriesUrl), fetchSeriesNames(amiiboSeriesUrl)]);
+    if (!mounted) return;
     setState(() {
+      gameSeriesUrls = lists[0];
+      amiibosSeriesUrls = lists[1];
       savingText = prefs.getString(sharedPrefKey) ?? "";
       controllerCurrentSearch.text = savingText;
     });
   }
-
-  // ignore: non_constant_identifier_names
 }
