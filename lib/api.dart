@@ -16,6 +16,9 @@ class Amiibo {
     required this.release,
   });
 
+  /// The raw JSON, kept so a collection can be saved and restored as-is.
+  late final Map<String, dynamic> json;
+
   factory Amiibo.fromJson(Map<String, dynamic> j) {
     final rel = (j['release'] as Map?) ?? const {};
     return Amiibo(
@@ -31,7 +34,7 @@ class Amiibo {
         for (final r in const ['na', 'eu', 'jp', 'au'])
           r: DateTime.tryParse('${rel[r]}'),
       },
-    );
+    )..json = j;
   }
 
   final String name, character, gameSeries, amiiboSeries, type, image;

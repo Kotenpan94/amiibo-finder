@@ -5,22 +5,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'about_sheet.dart';
 import 'api.dart';
-import 'detail_sheet.dart';
+import 'collection.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 enum Status { idle, loading, done, error }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.api});
-  final AmiiboApi? api;
+  const HomePage({super.key, required this.api, required this.collection});
+  final AmiiboApi api;
+  final Collection collection;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  late final AmiiboApi api = widget.api ?? AmiiboApi();
+  AmiiboApi get api => widget.api;
+  Timer? _debounce;
   final _search = TextEditingController();
   final _focus = FocusNode();
 
@@ -66,6 +68,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     _focus.dispose();
     super.dispose();
@@ -73,13 +76,23 @@ class _HomePageState extends State<HomePage> {
 
   bool get _hasQuery => _search.text.trim().isNotEmpty || _game != null || _series != null;
 
+  /// Live search: wait until typing pauses, then search.
+  void _onTyped(String _) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _run);
+  }
+
   Future<void> _run() async {
+    _debounce?.cancel();
     final name = _search.text.trim();
     if (!_hasQuery) {
+      _requestId++; // drop any search still in flight
       setState(() {
         _status = Status.idle;
         _results = [];
       });
+      _prefs?.setString(_lastSearchKey, '');
       return;
     }
     _prefs?.setString(_lastSearchKey, name);
@@ -145,23 +158,14 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: Starfield()),
-          SafeArea(
-            child: CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverToBoxAdapter(child: _header()),
-                SliverToBoxAdapter(child: _controls()),
-                ..._body(),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(child: _header()),
+        SliverToBoxAdapter(child: _controls()),
+        ..._body(),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
     );
   }
 
@@ -210,7 +214,7 @@ class _HomePageState extends State<HomePage> {
             focusNode: _focus,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _run(),
-            onChanged: (_) => setState(() {}),
+            onChanged: _onTyped,
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
               hintText: 'Search by name, like Link',
@@ -222,7 +226,7 @@ class _HomePageState extends State<HomePage> {
                       icon: const Icon(Icons.close_rounded, color: Night.muted),
                       onPressed: () {
                         _search.clear();
-                        setState(() {});
+                        _run();
                       },
                     ),
             ),
@@ -250,19 +254,6 @@ class _HomePageState extends State<HomePage> {
                   child: const Text('Clear all'),
                 ),
             ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _run,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontSize: 16, fontVariations: Night.semibold),
-              ),
-              child: const Text('Search'),
-            ),
           ),
         ],
       ),
@@ -323,19 +314,7 @@ class _HomePageState extends State<HomePage> {
           ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 200,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.68,
-              ),
-              itemCount: _results.length,
-              itemBuilder: (context, i) => AmiiboCard(
-                amiibo: _results[i],
-                onTap: () => showDetail(context, _results[i]),
-              ),
-            ),
+            sliver: AmiiboGrid(items: _results, collection: widget.collection),
           ),
         ];
     }
@@ -369,7 +348,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 28),
           const Text(
             'Search more than 900 amiibo figures and cards by name, game series or '
-            'amiibo series. Tap any result to see its release dates.',
+            'amiibo series. Tap one to see its release dates or add it to your collection.',
             style: TextStyle(color: Night.muted, height: 1.5),
           ),
         ],

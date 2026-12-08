@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:amiibo_finder/api.dart';
-import 'package:amiibo_finder/home_page.dart';
-import 'package:amiibo_finder/theme.dart';
+import 'package:amiibo_finder/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -61,18 +60,42 @@ void main() {
     expect(a.firstRelease, DateTime(2014, 11, 21));
   });
 
-  testWidgets('searching shows results, and a miss shows an empty state', (tester) async {
-    await tester.pumpWidget(MaterialApp(theme: Night.theme(), home: HomePage(api: api)));
+  testWidgets('live search shows results, and a miss shows an empty state', (tester) async {
+    await tester.pumpWidget(AmiiboFinderApp(api: api));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'link');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump(const Duration(milliseconds: 400)); // debounce
     await tester.pumpAndSettle();
     expect(find.textContaining('1 result', findRichText: true), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'zzz');
-    await tester.tap(find.text('Search'));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.text('No amiibo found'), findsOneWidget);
+  });
+
+  testWidgets('adding to the collection is saved and listed', (tester) async {
+    await tester.pumpWidget(AmiiboFinderApp(api: api));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'link');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Link').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to collection'));
+    await tester.pumpAndSettle();
+    expect(find.text('In your collection'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('collection'), hasLength(1));
+
+    Navigator.of(tester.element(find.text('In your collection'))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My collection'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 amiibo across 1 series'), findsOneWidget);
+    expect(find.text('Super Smash Bros.'), findsWidgets); // group header + card
   });
 }

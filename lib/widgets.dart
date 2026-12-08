@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'collection.dart';
+import 'detail_sheet.dart';
 import 'theme.dart';
 
 /// The figure's picture, centred on a soft glow so cut-out renders read well.
@@ -39,10 +41,39 @@ class AmiiboImage extends StatelessWidget {
   }
 }
 
+/// Grid of amiibo cards; tapping one opens its detail sheet.
+class AmiiboGrid extends StatelessWidget {
+  const AmiiboGrid({super.key, required this.items, required this.collection});
+  final List<Amiibo> items;
+  final Collection collection;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: collection,
+      builder: (context, _) => SliverGrid.builder(
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.68,
+        ),
+        itemCount: items.length,
+        itemBuilder: (context, i) => AmiiboCard(
+          amiibo: items[i],
+          owned: collection.owns(items[i]),
+          onTap: () => showDetail(context, items[i], collection),
+        ),
+      ),
+    );
+  }
+}
+
 class AmiiboCard extends StatelessWidget {
-  const AmiiboCard({super.key, required this.amiibo, required this.onTap});
+  const AmiiboCard({super.key, required this.amiibo, required this.onTap, this.owned = false});
   final Amiibo amiibo;
   final VoidCallback onTap;
+  final bool owned;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +81,35 @@ class AmiiboCard extends StatelessWidget {
       color: Night.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Night.line),
+        side: BorderSide(color: owned ? Night.accent.withValues(alpha: 0.6) : Night.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Column(
+        child: Stack(
+          children: [
+            Positioned.fill(child: _content()),
+            if (owned)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Tooltip(
+                  message: 'In your collection',
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(color: Night.accent, shape: BoxShape.circle),
+                    child: const Icon(Icons.check_rounded, size: 14, color: Night.accentInk),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content() {
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
@@ -86,9 +140,7 @@ class AmiiboCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 

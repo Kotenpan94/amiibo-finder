@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'collection.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -9,7 +10,7 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 
 String formatDate(DateTime? d) => d == null ? 'Not released' : '${_months[d.month - 1]} ${d.day}, ${d.year}';
 
-Future<void> showDetail(BuildContext context, Amiibo amiibo) {
+Future<void> showDetail(BuildContext context, Amiibo amiibo, Collection collection) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -18,14 +19,15 @@ Future<void> showDetail(BuildContext context, Amiibo amiibo) {
       expand: false,
       initialChildSize: 0.85,
       maxChildSize: 0.95,
-      builder: (context, scroll) => _Detail(amiibo: amiibo, scroll: scroll),
+      builder: (context, scroll) => _Detail(amiibo: amiibo, collection: collection, scroll: scroll),
     ),
   );
 }
 
 class _Detail extends StatelessWidget {
-  const _Detail({required this.amiibo, required this.scroll});
+  const _Detail({required this.amiibo, required this.collection, required this.scroll});
   final Amiibo amiibo;
+  final Collection collection;
   final ScrollController scroll;
 
   @override
@@ -46,6 +48,37 @@ class _Detail extends StatelessWidget {
           const SizedBox(height: 4),
           Text(a.character, style: const TextStyle(color: Night.muted, fontSize: 15)),
         ],
+        const SizedBox(height: 18),
+        ListenableBuilder(
+          listenable: collection,
+          builder: (context, _) {
+            final owned = collection.owns(a);
+            final style = FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(fontSize: 16, fontVariations: Night.semibold),
+            );
+            return owned
+                ? OutlinedButton.icon(
+                    onPressed: () => collection.toggle(a),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      foregroundColor: Night.accent,
+                      side: const BorderSide(color: Night.accent),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      textStyle: const TextStyle(fontSize: 16, fontVariations: Night.semibold),
+                    ),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('In your collection'),
+                  )
+                : FilledButton.icon(
+                    onPressed: () => collection.toggle(a),
+                    style: style,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add to collection'),
+                  );
+          },
+        ),
         const SizedBox(height: 20),
         _Section(rows: [
           ('Game series', a.gameSeries),
