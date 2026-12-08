@@ -1,5 +1,5 @@
-name: project2
-description: A new Flutter project.
+name: amiibo_finder
+description: Search amiibo figures and cards. Remade from an IGME 340 project.
 
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -39,6 +39,7 @@ dependencies:
   url_launcher: ^6.1.10
   shared_preferences: ^2.1.0
   http: ^1.6.0
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:
@@ -64,9 +65,18 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/amii.jpg
     - assets/Sketch1.jpg
     - assets/Sketch2.jpg
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: LibreBaskerville
+      fonts:
+        - asset: assets/fonts/LibreBaskerville.ttf
+    - family: Silkscreen
+      fonts:
+        - asset: assets/fonts/Silkscreen-Regular.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware

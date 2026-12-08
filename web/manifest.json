@@ -1,11 +1,11 @@
 {
-    "name": "project2",
-    "short_name": "project2",
+    "name": "Amiibo Finder",
+    "short_name": "Amiibo Finder",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#121019",
+    "theme_color": "#121019",
+    "description": "Search every amiibo figure and card by name or series.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
