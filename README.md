@@ -7,6 +7,8 @@ First made in Flutter for RIT IGME 340 (spring 2023), after an earlier HTML/CSS 
 - Live: https://kotenpan94.github.io/amiibo-finder/
 - Data: [AmiiboAPI](https://amiiboapi.org/)
 
+![Searching for Link, adding 8-Bit Link to the collection, then filtering by Super Smash Bros.](media/demo.gif)
+
 ## Features
 - Live search: results update as you type, and your last search is remembered.
 - Series filters: pick a game series or amiibo series from a searchable list.

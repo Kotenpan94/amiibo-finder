@@ -286,6 +286,7 @@ class _PickerState extends State<_Picker> {
   }
 
   Widget _tile(String label, String value, bool selected) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
         title: Text(label,
             style: TextStyle(
                 color: selected ? Night.accent : Night.text,
