@@ -2,9 +2,10 @@
 
 A Flutter app for finding any amiibo figure or card by Gabe Goldsteen. Search by name, filter by game series or amiibo series, open any result for its release dates around the world, and keep track of the ones you own.
 
-First made in Flutter for RIT IGME 340 (spring 2023), after an earlier HTML/CSS version. Remade in 2026 for my portfolio.
+First made in Flutter for RIT IGME 340 (2023), after an earlier HTML/CSS version. Remade in 2026 for my portfolio.
 
 - Live: https://kotenpan94.github.io/amiibo-finder/
+- Case study: https://claude.ai/artifact/Tzc2j4MeoJzaBTu2ijYucs
 - Data: [AmiiboAPI](https://amiiboapi.org/)
 
 ![Searching for Link, adding 8-Bit Link to the collection, then filtering by Super Smash Bros.](media/demo.gif)

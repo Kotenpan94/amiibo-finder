@@ -52,7 +52,7 @@ class _About extends StatelessWidget {
         const SizedBox(height: 8),
         const Text(
           'I first built this as an HTML and CSS site, then remade it in Flutter for '
-          'IGME 340 at RIT in spring 2023. On one of the final nights, installing '
+          'IGME 340 at RIT in 2023. On one of the final nights, installing '
           'shared_preferences somehow broke my whole Flutter install, and it took an '
           'emergency Zoom call with my professor to fix it. He said he had never seen '
           'that before.',
