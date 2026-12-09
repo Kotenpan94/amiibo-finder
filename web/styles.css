@@ -42,6 +42,8 @@ a:hover { color: var(--accent); }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; margin-top: auto; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; padding-block: 1.5rem; }
 .site-footer a { color: var(--muted); }
+.site-footer .meta { flex-basis: 100%; margin: 0; font-size: 0.75rem; opacity: 0.8; }
+.site-footer .meta + .meta { margin-top: -0.4rem; }
 
 /* Intro beside a phone */
 .layout {
@@ -54,11 +56,7 @@ a:hover { color: var(--accent); }
 .intro { display: grid; gap: 1rem; max-width: 30rem; }
 h1 { font-family: var(--font-display); font-size: clamp(2rem, 1.4rem + 3vw, 3.25rem); line-height: 1.1; margin: 0; text-wrap: balance; }
 .lede { margin: 0; color: var(--muted); font-size: 1.1875rem; }
-.facts { list-style: none; margin: 0.5rem 0 0; padding: 0; border-top: 1px solid var(--line); }
-.facts li { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
-.facts span { color: var(--muted); }
 .links { margin: 0.25rem 0 0; font-weight: 500; }
-.fine { margin: 0; color: var(--muted); font-size: 0.8125rem; }
 
 .device {
   width: 390px;
