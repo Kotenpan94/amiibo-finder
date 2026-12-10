@@ -16,7 +16,10 @@ class AmiiboImage extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
-          colors: [Night.accent.withValues(alpha: glow), Night.accent.withValues(alpha: 0)],
+          colors: [
+            Night.accent.withValues(alpha: glow),
+            Night.accent.withValues(alpha: 0),
+          ],
           radius: 0.7,
         ),
       ),
@@ -33,8 +36,9 @@ class AmiiboImage extends StatelessWidget {
             duration: const Duration(milliseconds: 250),
             child: child,
           ),
-          errorBuilder: (context, _, _) =>
-              const Center(child: Icon(Icons.image_not_supported_outlined, color: Night.muted)),
+          errorBuilder: (context, _, _) => const Center(
+            child: Icon(Icons.image_not_supported_outlined, color: Night.muted),
+          ),
         ),
       ),
     );
@@ -70,7 +74,12 @@ class AmiiboGrid extends StatelessWidget {
 }
 
 class AmiiboCard extends StatelessWidget {
-  const AmiiboCard({super.key, required this.amiibo, required this.onTap, this.owned = false});
+  const AmiiboCard({
+    super.key,
+    required this.amiibo,
+    required this.onTap,
+    this.owned = false,
+  });
   final Amiibo amiibo;
   final VoidCallback onTap;
   final bool owned;
@@ -81,7 +90,9 @@ class AmiiboCard extends StatelessWidget {
       color: Night.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: owned ? Night.accent.withValues(alpha: 0.6) : Night.line),
+        side: BorderSide(
+          color: owned ? Night.accent.withValues(alpha: 0.6) : Night.line,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -97,8 +108,15 @@ class AmiiboCard extends StatelessWidget {
                   message: 'In your collection',
                   child: Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(color: Night.accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 14, color: Night.accentInk),
+                    decoration: const BoxDecoration(
+                      color: Night.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Night.accentInk,
+                    ),
                   ),
                 ),
               ),
@@ -110,42 +128,50 @@ class AmiiboCard extends StatelessWidget {
 
   Widget _content() {
     return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-                child: Center(child: AmiiboImage(amiibo: amiibo)),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+            child: Center(child: AmiiboImage(amiibo: amiibo)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                amiibo.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontVariations: Night.semibold,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    amiibo.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontVariations: Night.semibold),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    amiibo.amiiboSeries,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Night.muted),
-                  ),
-                ],
+              const SizedBox(height: 2),
+              Text(
+                amiibo.amiiboSeries,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: Night.muted),
               ),
-            ),
-          ],
-        );
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class FilterPill extends StatelessWidget {
-  const FilterPill({super.key, required this.label, required this.active, required this.onTap});
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -154,7 +180,9 @@ class FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: active ? Night.accent.withValues(alpha: 0.16) : Night.surface,
-      shape: StadiumBorder(side: BorderSide(color: active ? Night.accent : Night.line)),
+      shape: StadiumBorder(
+        side: BorderSide(color: active ? Night.accent : Night.line),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -176,8 +204,11 @@ class FilterPill extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.expand_more_rounded,
-                    size: 20, color: active ? Night.accent : Night.muted),
+                Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: active ? Night.accent : Night.muted,
+                ),
               ],
             ),
           ),
@@ -188,7 +219,12 @@ class FilterPill extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.title, required this.body, this.action});
+  const EmptyState({
+    super.key,
+    required this.title,
+    required this.body,
+    this.action,
+  });
   final String title, body;
   final Widget? action;
 
@@ -198,12 +234,21 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 48, 32, 0),
       child: Column(
         children: [
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontFamily: Night.display, fontVariations: Night.bold, fontSize: 20)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: Night.display,
+              fontVariations: Night.bold,
+              fontSize: 20,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Night.muted)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Night.muted),
+          ),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
@@ -223,7 +268,8 @@ Future<String?> showPicker(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (context) => _Picker(title: title, options: options, selected: selected),
+    builder: (context) =>
+        _Picker(title: title, options: options, selected: selected),
   );
 }
 
@@ -242,32 +288,44 @@ class _PickerState extends State<_Picker> {
 
   @override
   Widget build(BuildContext context) {
+    final searchable = widget.options.length > 8;
     final shown = widget.options
         .where((o) => o.toLowerCase().contains(_filter.toLowerCase()))
         .toList();
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.7,
+      initialChildSize: widget.options.length > 8 ? 0.7 : 0.62,
       maxChildSize: 0.95,
       builder: (context, scroll) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.title,
-                    style: const TextStyle(
-                        fontFamily: Night.display, fontVariations: Night.bold, fontSize: 20)),
-                const SizedBox(height: 12),
-                TextField(
-                  onChanged: (v) => setState(() => _filter = v),
-                  decoration: const InputDecoration(
-                    hintText: 'Filter',
-                    isDense: true,
-                    prefixIcon: Icon(Icons.search_rounded, color: Night.muted),
+                Text(
+                  widget.title,
+                  style: const TextStyle(
+                    fontFamily: Night.display,
+                    fontVariations: Night.bold,
+                    fontSize: 20,
                   ),
                 ),
+                if (searchable) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (v) => setState(() => _filter = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Filter',
+                      isDense: true,
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: Night.muted,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -286,12 +344,17 @@ class _PickerState extends State<_Picker> {
   }
 
   Widget _tile(String label, String value, bool selected) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        title: Text(label,
-            style: TextStyle(
-                color: selected ? Night.accent : Night.text,
-                fontVariations: selected ? Night.semibold : null)),
-        trailing: selected ? const Icon(Icons.check_rounded, color: Night.accent) : null,
-        onTap: () => Navigator.pop(context, value),
-      );
+    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+    title: Text(
+      label,
+      style: TextStyle(
+        color: selected ? Night.accent : Night.text,
+        fontVariations: selected ? Night.semibold : null,
+      ),
+    ),
+    trailing: selected
+        ? const Icon(Icons.check_rounded, color: Night.accent)
+        : null,
+    onTap: () => Navigator.pop(context, value),
+  );
 }

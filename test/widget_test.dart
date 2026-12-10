@@ -98,4 +98,19 @@ void main() {
     expect(find.text('1 amiibo across 1 series'), findsOneWidget);
     expect(find.text('Super Smash Bros.'), findsWidgets); // group header + card
   });
+
+  test('type filter is sent as the API\'s type key', () async {
+    await api.search(name: 'link', type: 'Figure');
+    expect(calls.last.queryParameters['type'], 'Figure');
+  });
+
+  testWidgets('Surprise me opens a random amiibo from the API', (tester) async {
+    await tester.pumpWidget(AmiiboFinderApp(api: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Surprise me'));
+    await tester.pumpAndSettle();
+    expect(find.text('Roll again'), findsOneWidget);
+    expect(find.text('Add to collection'), findsOneWidget);
+    expect(calls.last.queryParameters.containsKey('name'), isFalse);
+  });
 }

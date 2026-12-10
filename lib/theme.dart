@@ -22,11 +22,11 @@ class Night {
   static const semibold = [FontVariation('wght', 600)];
 
   static TextStyle eyebrow([Color color = accent]) => TextStyle(
-        fontFamily: pixel,
-        fontSize: 12,
-        letterSpacing: 1,
-        color: color,
-      );
+    fontFamily: pixel,
+    fontSize: 12,
+    letterSpacing: 1,
+    color: color,
+  );
 
   static ThemeData theme() {
     final scheme = const ColorScheme.dark(
@@ -67,7 +67,10 @@ class Night {
         filled: true,
         fillColor: surface,
         hintStyle: const TextStyle(color: muted),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: line),
@@ -90,8 +93,9 @@ class Starfield extends StatelessWidget {
   const Starfield({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const RepaintBoundary(child: CustomPaint(painter: _StarPainter(), size: Size.infinite));
+  Widget build(BuildContext context) => const RepaintBoundary(
+    child: CustomPaint(painter: _StarPainter(), size: Size.infinite),
+  );
 }
 
 class _StarPainter extends CustomPainter {
@@ -101,19 +105,32 @@ class _StarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // A soft violet glow near the top, like the portfolio's hero.
     final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [Night.accent.withValues(alpha: 0.10), Night.bg.withValues(alpha: 0)],
-      ).createShader(Rect.fromCircle(center: Offset(size.width * 0.8, 0), radius: size.width));
+      ..shader =
+          RadialGradient(
+            colors: [
+              Night.accent.withValues(alpha: 0.10),
+              Night.bg.withValues(alpha: 0),
+            ],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(size.width * 0.8, 0),
+              radius: size.width,
+            ),
+          );
     canvas.drawRect(Offset.zero & size, glow);
 
     final rng = Random(340); // fixed seed: same sky every time
     final p = Paint();
     final count = (size.width * size.height / 3500).clamp(40, 400).toInt();
     for (var i = 0; i < count; i++) {
-      final o = Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height);
+      final o = Offset(
+        rng.nextDouble() * size.width,
+        rng.nextDouble() * size.height,
+      );
       final r = rng.nextDouble() < 0.08 ? 1.4 : 0.7;
-      p.color = (rng.nextDouble() < 0.2 ? Night.sky : Night.text)
-          .withValues(alpha: 0.15 + rng.nextDouble() * 0.45);
+      p.color = (rng.nextDouble() < 0.2 ? Night.sky : Night.text).withValues(
+        alpha: 0.15 + rng.nextDouble() * 0.45,
+      );
       canvas.drawCircle(o, r, p);
     }
   }

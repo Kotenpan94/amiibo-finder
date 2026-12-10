@@ -5,12 +5,37 @@ import 'collection.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _regions = {'na': 'North America', 'eu': 'Europe', 'jp': 'Japan', 'au': 'Australia'};
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _regions = {
+  'na': 'North America',
+  'eu': 'Europe',
+  'jp': 'Japan',
+  'au': 'Australia',
+};
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
-String formatDate(DateTime? d) => d == null ? 'Not released' : '${_months[d.month - 1]} ${d.day}, ${d.year}';
+String formatDate(DateTime? d) =>
+    d == null ? 'Not released' : '${_months[d.month - 1]} ${d.day}, ${d.year}';
 
-Future<void> showDetail(BuildContext context, Amiibo amiibo, Collection collection) {
+/// [onAgain], when given, adds a button that closes this sheet and rolls another.
+Future<void> showDetail(
+  BuildContext context,
+  Amiibo amiibo,
+  Collection collection, {
+  VoidCallback? onAgain,
+}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -19,15 +44,26 @@ Future<void> showDetail(BuildContext context, Amiibo amiibo, Collection collecti
       expand: false,
       initialChildSize: 0.85,
       maxChildSize: 0.95,
-      builder: (context, scroll) => _Detail(amiibo: amiibo, collection: collection, scroll: scroll),
+      builder: (context, scroll) => _Detail(
+        amiibo: amiibo,
+        collection: collection,
+        scroll: scroll,
+        onAgain: onAgain,
+      ),
     ),
   );
 }
 
 class _Detail extends StatelessWidget {
-  const _Detail({required this.amiibo, required this.collection, required this.scroll});
+  const _Detail({
+    required this.amiibo,
+    required this.collection,
+    required this.scroll,
+    this.onAgain,
+  });
   final Amiibo amiibo;
   final Collection collection;
+  final VoidCallback? onAgain;
   final ScrollController scroll;
 
   @override
@@ -41,12 +77,21 @@ class _Detail extends StatelessWidget {
         const SizedBox(height: 20),
         Text(a.type.toUpperCase(), style: Night.eyebrow()),
         const SizedBox(height: 6),
-        Text(a.name,
-            style: const TextStyle(
-                fontFamily: Night.display, fontVariations: Night.bold, fontSize: 26, height: 1.15)),
+        Text(
+          a.name,
+          style: const TextStyle(
+            fontFamily: Night.display,
+            fontVariations: Night.bold,
+            fontSize: 26,
+            height: 1.15,
+          ),
+        ),
         if (a.character.isNotEmpty && a.character != a.name) ...[
           const SizedBox(height: 4),
-          Text(a.character, style: const TextStyle(color: Night.muted, fontSize: 15)),
+          Text(
+            a.character,
+            style: const TextStyle(color: Night.muted, fontSize: 15),
+          ),
         ],
         const SizedBox(height: 18),
         ListenableBuilder(
@@ -55,8 +100,13 @@ class _Detail extends StatelessWidget {
             final owned = collection.owns(a);
             final style = FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(fontSize: 16, fontVariations: Night.semibold),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontVariations: Night.semibold,
+              ),
             );
             return owned
                 ? OutlinedButton.icon(
@@ -65,8 +115,13 @@ class _Detail extends StatelessWidget {
                       minimumSize: const Size.fromHeight(48),
                       foregroundColor: Night.accent,
                       side: const BorderSide(color: Night.accent),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      textStyle: const TextStyle(fontSize: 16, fontVariations: Night.semibold),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontVariations: Night.semibold,
+                      ),
                     ),
                     icon: const Icon(Icons.check_rounded),
                     label: const Text('In your collection'),
@@ -79,17 +134,37 @@ class _Detail extends StatelessWidget {
                   );
           },
         ),
+        if (onAgain != null) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              onAgain!();
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: Night.accent,
+              minimumSize: const Size.fromHeight(44),
+            ),
+            icon: const Icon(Icons.casino_outlined),
+            label: const Text('Roll again'),
+          ),
+        ],
         const SizedBox(height: 20),
-        _Section(rows: [
-          ('Game series', a.gameSeries),
-          ('Amiibo series', a.amiiboSeries),
-        ]),
+        _Section(
+          rows: [
+            ('Game series', a.gameSeries),
+            ('Amiibo series', a.amiiboSeries),
+          ],
+        ),
         const SizedBox(height: 20),
         Text('RELEASED', style: Night.eyebrow(Night.muted)),
         const SizedBox(height: 8),
-        _Section(rows: [
-          for (final r in _regions.entries) (r.value, formatDate(a.release[r.key])),
-        ]),
+        _Section(
+          rows: [
+            for (final r in _regions.entries)
+              (r.value, formatDate(a.release[r.key])),
+          ],
+        ),
       ],
     );
   }
@@ -124,7 +199,9 @@ class _Section extends StatelessWidget {
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontVariations: Night.semibold,
-                        color: rows[i].$2 == 'Not released' ? Night.muted : Night.text,
+                        color: rows[i].$2 == 'Not released'
+                            ? Night.muted
+                            : Night.text,
                       ),
                     ),
                   ),

@@ -2,7 +2,7 @@
 
 A Flutter app for finding any amiibo figure or card by Gabe Goldsteen. Search by name, filter by game series or amiibo series, open any result for its release dates around the world, and keep track of the ones you own.
 
-First made in Flutter for RIT IGME 340 (2023), after an earlier HTML/CSS version. Remade in 2026 for my portfolio.
+First made in Flutter for RIT IGME 340 (spring 2023), after an earlier HTML/CSS version. Remade in 2026 for my portfolio.
 
 - Live: https://kotenpan94.github.io/amiibo-finder/
 - Case study: https://claude.ai/artifact/Tzc2j4MeoJzaBTu2ijYucs
@@ -12,7 +12,8 @@ First made in Flutter for RIT IGME 340 (2023), after an earlier HTML/CSS version
 
 ## Features
 - Live search: results update as you type, and your last search is remembered.
-- Series filters: pick a game series or amiibo series from a searchable list.
+- Filters: pick a game series or amiibo series from a searchable list, or a type (figure, card, yarn, band or block).
+- Surprise me: the dice button opens a random amiibo, from within your filters if any are set.
 - Detail sheet: type, series, and release dates for North America, Europe, Japan and Australia.
 - My collection: mark the amiibo you own. They are saved on your device, grouped by series, and checked off in search results.
 - Night-sky design that matches my portfolio, made for phones first. On desktop the app shows inside a phone frame.

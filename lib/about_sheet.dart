@@ -19,8 +19,14 @@ Future<void> showAbout(BuildContext context) {
 
 const _sources = [
   ('AmiiboAPI', 'https://amiiboapi.org/'),
-  ('Using SharedPreferences in Flutter', 'https://medium.flutterdevs.com/using-sharedpreferences-in-flutter-251755f07127'),
-  ('Dropdown menu from an API (video)', 'https://www.youtube.com/watch?v=zh8QhqUnJeA'),
+  (
+    'Using SharedPreferences in Flutter',
+    'https://medium.flutterdevs.com/using-sharedpreferences-in-flutter-251755f07127',
+  ),
+  (
+    'Dropdown menu from an API (video)',
+    'https://www.youtube.com/watch?v=zh8QhqUnJeA',
+  ),
 ];
 
 class _About extends StatelessWidget {
@@ -30,15 +36,25 @@ class _About extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const p = TextStyle(color: Night.muted, height: 1.55, fontSize: 15);
-    const h = TextStyle(fontFamily: Night.display, fontVariations: Night.bold, fontSize: 18);
+    const h = TextStyle(
+      fontFamily: Night.display,
+      fontVariations: Night.bold,
+      fontSize: 18,
+    );
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
       children: [
         Text('ABOUT', style: Night.eyebrow()),
         const SizedBox(height: 6),
-        const Text('Amiibo Finder',
-            style: TextStyle(fontFamily: Night.display, fontVariations: Night.bold, fontSize: 26)),
+        const Text(
+          'Amiibo Finder',
+          style: TextStyle(
+            fontFamily: Night.display,
+            fontVariations: Night.bold,
+            fontSize: 26,
+          ),
+        ),
         const SizedBox(height: 4),
         const Text('By Gabe Goldsteen', style: TextStyle(color: Night.text)),
         const SizedBox(height: 16),
@@ -52,7 +68,7 @@ class _About extends StatelessWidget {
         const SizedBox(height: 8),
         const Text(
           'I first built this as an HTML and CSS site, then remade it in Flutter for '
-          'IGME 340 at RIT in 2023. On one of the final nights, installing '
+          'IGME 340 at RIT in spring 2023. On one of the final nights, installing '
           'shared_preferences somehow broke my whole Flutter install, and it took an '
           'emergency Zoom call with my professor to fix it. He said he had never seen '
           'that before.',

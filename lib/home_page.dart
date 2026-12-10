@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,10 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'about_sheet.dart';
 import 'api.dart';
 import 'collection.dart';
+import 'detail_sheet.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 enum Status { idle, loading, done, error }
+
+enum Filter { game, series, type }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.api, required this.collection});
@@ -31,7 +35,11 @@ class _HomePageState extends State<HomePage> {
   SharedPreferences? _prefs;
 
   List<String> _gameSeries = [], _amiiboSeries = [];
-  String? _game, _series;
+  String? _game, _series, _type;
+  bool _rolling = false;
+  final _random = Random();
+  // Pools for the random button, by filter combination, so repeat rolls are instant.
+  final Map<String, List<Amiibo>> _pools = {};
 
   Status _status = Status.idle;
   List<Amiibo> _results = [];
@@ -39,7 +47,14 @@ class _HomePageState extends State<HomePage> {
   String _searchedFor = '';
   int _requestId = 0;
 
-  static const _suggestions = ['Link', 'Kirby', 'Inkling', 'Isabelle', 'Pikachu', 'Samus'];
+  static const _suggestions = [
+    'Link',
+    'Kirby',
+    'Inkling',
+    'Isabelle',
+    'Pikachu',
+    'Samus',
+  ];
 
   @override
   void initState() {
@@ -50,20 +65,27 @@ class _HomePageState extends State<HomePage> {
   Future<void> _init() async {
     try {
       _prefs = await SharedPreferences.getInstance();
-    } catch (_) {/* storage blocked: just don't remember */}
+    } catch (_) {
+      /* storage blocked: just don't remember */
+    }
     final last = _prefs?.getString(_lastSearchKey) ?? '';
     if (last.isNotEmpty) {
       _search.text = last;
       _run();
     }
     try {
-      final lists = await Future.wait([api.seriesNames(game: true), api.seriesNames(game: false)]);
+      final lists = await Future.wait([
+        api.seriesNames(game: true),
+        api.seriesNames(game: false),
+      ]);
       if (!mounted) return;
       setState(() {
         _gameSeries = lists[0];
         _amiiboSeries = lists[1];
       });
-    } catch (_) {/* filters just stay empty; search still works */}
+    } catch (_) {
+      /* filters just stay empty; search still works */
+    }
   }
 
   @override
@@ -74,7 +96,9 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  bool get _hasQuery => _search.text.trim().isNotEmpty || _game != null || _series != null;
+  bool get _hasQuery => _search.text.trim().isNotEmpty || _hasFilter;
+
+  bool get _hasFilter => _game != null || _series != null || _type != null;
 
   /// Live search: wait until typing pauses, then search.
   void _onTyped(String _) {
@@ -99,7 +123,12 @@ class _HomePageState extends State<HomePage> {
     final id = ++_requestId;
     setState(() => _status = Status.loading);
     try {
-      final found = await api.search(name: name, gameSeries: _game, amiiboSeries: _series);
+      final found = await api.search(
+        name: name,
+        gameSeries: _game,
+        amiiboSeries: _series,
+        type: _type,
+      );
       if (!mounted || id != _requestId) return; // a newer search won
       setState(() {
         _results = found;
@@ -108,6 +137,7 @@ class _HomePageState extends State<HomePage> {
           if (name.isNotEmpty) '“$name”',
           ?_game,
           ?_series,
+          if (_type != null) '${_type}s',
         ].join(' · ');
       });
     } on ApiException catch (e) {
@@ -125,13 +155,53 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _game = null;
       _series = null;
+      _type = null;
       _results = [];
       _status = Status.idle;
     });
   }
 
-  Future<void> _pickFilter({required bool game}) async {
-    final options = game ? _gameSeries : _amiiboSeries;
+  /// Opens a random amiibo, from within the current filters if any are set.
+  Future<void> _surprise() async {
+    if (_rolling) return;
+    final key = '$_game|$_series|$_type';
+    setState(() => _rolling = true);
+    try {
+      final pool = _pools[key] ??= await api.search(
+        gameSeries: _game,
+        amiiboSeries: _series,
+        type: _type,
+      );
+      if (!mounted) return;
+      if (pool.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No amiibo match these filters.')),
+        );
+      } else {
+        showDetail(
+          context,
+          pool[_random.nextInt(pool.length)],
+          widget.collection,
+          onAgain: _surprise,
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _rolling = false);
+    }
+  }
+
+  Future<void> _pickFilter(Filter f) async {
+    final options = switch (f) {
+      Filter.game => _gameSeries,
+      Filter.series => _amiiboSeries,
+      Filter.type => amiiboTypes,
+    };
     if (options.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Series lists are still loading.')),
@@ -140,17 +210,28 @@ class _HomePageState extends State<HomePage> {
     }
     final picked = await showPicker(
       context,
-      title: game ? 'Game series' : 'Amiibo series',
+      title: switch (f) {
+        Filter.game => 'Game series',
+        Filter.series => 'Amiibo series',
+        Filter.type => 'Type',
+      },
       options: options,
-      selected: game ? _game : _series,
+      selected: switch (f) {
+        Filter.game => _game,
+        Filter.series => _series,
+        Filter.type => _type,
+      },
     );
     if (picked == null || !mounted) return;
     setState(() {
       final value = picked.isEmpty ? null : picked;
-      if (game) {
-        _game = value;
-      } else {
-        _series = value;
+      switch (f) {
+        case Filter.game:
+          _game = value;
+        case Filter.series:
+          _series = value;
+        case Filter.type:
+          _type = value;
       }
     });
     _run();
@@ -194,6 +275,16 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           IconButton(
+            tooltip: 'Random amiibo',
+            onPressed: _surprise,
+            icon: _rolling
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.casino_outlined, color: Night.muted),
+          ),
+          IconButton(
             tooltip: 'About this app',
             onPressed: () => showAbout(context),
             icon: const Icon(Icons.info_outline_rounded, color: Night.muted),
@@ -232,28 +323,37 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FilterPill(
-                label: _game ?? 'Game series',
-                active: _game != null,
-                onTap: () => _pickFilter(game: true),
-              ),
-              FilterPill(
-                label: _series ?? 'Amiibo series',
-                active: _series != null,
-                onTap: () => _pickFilter(game: false),
-              ),
-              if (_game != null || _series != null)
-                TextButton(
-                  onPressed: _clear,
-                  style: TextButton.styleFrom(foregroundColor: Night.muted),
-                  child: const Text('Clear all'),
+          // One scrollable row of filters, like most mobile apps, so three
+          // pills fit any phone without wrapping.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              spacing: 8,
+              children: [
+                FilterPill(
+                  label: _game ?? 'Game series',
+                  active: _game != null,
+                  onTap: () => _pickFilter(Filter.game),
                 ),
-            ],
+                FilterPill(
+                  label: _series ?? 'Amiibo series',
+                  active: _series != null,
+                  onTap: () => _pickFilter(Filter.series),
+                ),
+                FilterPill(
+                  label: _type ?? 'Type',
+                  active: _type != null,
+                  onTap: () => _pickFilter(Filter.type),
+                ),
+                if (_hasFilter)
+                  TextButton(
+                    onPressed: _clear,
+                    style: TextButton.styleFrom(foregroundColor: Night.muted),
+                    child: const Text('Clear all'),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -279,7 +379,10 @@ class _HomePageState extends State<HomePage> {
             child: EmptyState(
               title: 'Something went wrong',
               body: _error,
-              action: OutlinedButton(onPressed: _run, child: const Text('Try again')),
+              action: OutlinedButton(
+                onPressed: _run,
+                child: const Text('Try again'),
+              ),
             ),
           ),
         ];
@@ -289,7 +392,8 @@ class _HomePageState extends State<HomePage> {
             SliverToBoxAdapter(
               child: EmptyState(
                 title: 'No amiibo found',
-                body: 'Nothing matches $_searchedFor. Try a shorter name or fewer filters.',
+                body:
+                    'Nothing matches $_searchedFor. Try a shorter name or fewer filters.',
               ),
             ),
           ];
@@ -299,13 +403,19 @@ class _HomePageState extends State<HomePage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: '${_results.length} ${_results.length == 1 ? 'result' : 'results'}',
-                    style: const TextStyle(color: Night.text, fontVariations: Night.semibold),
-                  ),
-                  TextSpan(text: '  for $_searchedFor'),
-                ]),
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text:
+                          '${_results.length} ${_results.length == 1 ? 'result' : 'results'}',
+                      style: const TextStyle(
+                        color: Night.text,
+                        fontVariations: Night.semibold,
+                      ),
+                    ),
+                    TextSpan(text: '  for $_searchedFor'),
+                  ],
+                ),
                 style: const TextStyle(color: Night.muted, fontSize: 14),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -332,6 +442,24 @@ class _HomePageState extends State<HomePage> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              ActionChip(
+                avatar: const Icon(
+                  Icons.casino_outlined,
+                  size: 18,
+                  color: Night.accentInk,
+                ),
+                label: const Text(
+                  'Surprise me',
+                  style: TextStyle(
+                    color: Night.accentInk,
+                    fontVariations: Night.semibold,
+                  ),
+                ),
+                onPressed: _surprise,
+                backgroundColor: Night.accent,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+              ),
               for (final s in _suggestions)
                 ActionChip(
                   label: Text(s),

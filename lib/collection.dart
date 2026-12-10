@@ -21,7 +21,9 @@ class Collection extends ChangeNotifier {
         final a = Amiibo.fromJson(jsonDecode(s) as Map<String, dynamic>);
         _owned[a.id] = a;
       }
-    } catch (_) {/* storage blocked or corrupt: start empty */}
+    } catch (_) {
+      /* storage blocked or corrupt: start empty */
+    }
     notifyListeners();
   }
 
@@ -32,12 +34,21 @@ class Collection extends ChangeNotifier {
   Map<String, List<Amiibo>> bySeries() {
     final groups = <String, List<Amiibo>>{};
     for (final a in _owned.values) {
-      groups.putIfAbsent(a.amiiboSeries.isEmpty ? 'Other' : a.amiiboSeries, () => []).add(a);
+      groups
+          .putIfAbsent(
+            a.amiiboSeries.isEmpty ? 'Other' : a.amiiboSeries,
+            () => [],
+          )
+          .add(a);
     }
-    final keys = groups.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final keys = groups.keys.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return {
       for (final k in keys)
-        k: groups[k]!..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+        k: groups[k]!
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          ),
     };
   }
 
@@ -47,7 +58,9 @@ class Collection extends ChangeNotifier {
     } else {
       _owned[a.id] = a;
     }
-    _prefs?.setStringList(_key, [for (final o in _owned.values) jsonEncode(o.json)]);
+    _prefs?.setStringList(_key, [
+      for (final o in _owned.values) jsonEncode(o.json),
+    ]);
     notifyListeners();
   }
 }

@@ -52,6 +52,9 @@ class Amiibo {
   }
 }
 
+/// The kinds of amiibo AmiiboAPI knows about (its /type endpoint).
+const amiiboTypes = ['Figure', 'Card', 'Yarn', 'Band', 'Block'];
+
 class ApiException implements Exception {
   ApiException(this.message);
   final String message;
@@ -76,24 +79,30 @@ class AmiiboApi {
     }
     if (res.statusCode == 404) return {'amiibo': []};
     if (res.statusCode != 200) {
-      throw ApiException('AmiiboAPI answered ${res.statusCode}. Try again soon.');
+      throw ApiException(
+        'AmiiboAPI answered ${res.statusCode}. Try again soon.',
+      );
     }
     return jsonDecode(utf8.decode(res.bodyBytes));
   }
 
   /// Names for the game series or amiibo series filters, sorted and unique.
   Future<List<String>> seriesNames({required bool game}) async {
-    final json = await _get(Uri.parse('$base/${game ? 'gameseries' : 'amiiboseries'}/'));
+    final json = await _get(
+      Uri.parse('$base/${game ? 'gameseries' : 'amiiboseries'}/'),
+    );
     final names = <String>{
       for (final a in json['amiibo'] as List) '${a['name']}'.trim(),
     }..remove('');
-    return names.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return names.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
   Future<List<Amiibo>> search({
     String name = '',
     String? gameSeries,
     String? amiiboSeries,
+    String? type,
   }) async {
     final params = <String, String>{
       if (name.isNotEmpty) 'name': name,
@@ -101,11 +110,13 @@ class AmiiboApi {
       // "gameSeries", which the API silently ignored.
       'gameseries': ?gameSeries,
       'amiiboSeries': ?amiiboSeries,
+      'type': ?type,
     };
     final uri = Uri.parse('$base/amiibo/').replace(queryParameters: params);
     final json = await _get(uri);
     final list = [
-      for (final a in json['amiibo'] as List) Amiibo.fromJson(a as Map<String, dynamic>),
+      for (final a in json['amiibo'] as List)
+        Amiibo.fromJson(a as Map<String, dynamic>),
     ];
     list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;

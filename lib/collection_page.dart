@@ -5,7 +5,11 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class CollectionPage extends StatelessWidget {
-  const CollectionPage({super.key, required this.collection, required this.onBrowse});
+  const CollectionPage({
+    super.key,
+    required this.collection,
+    required this.onBrowse,
+  });
   final Collection collection;
   final VoidCallback onBrowse;
 
@@ -25,18 +29,21 @@ class CollectionPage extends StatelessWidget {
                   children: [
                     Text('SAVED ON THIS DEVICE', style: Night.eyebrow()),
                     const SizedBox(height: 6),
-                    const Text('My collection',
-                        style: TextStyle(
-                            fontFamily: Night.display,
-                            fontVariations: Night.bold,
-                            fontSize: 30,
-                            height: 1.1)),
+                    const Text(
+                      'My collection',
+                      style: TextStyle(
+                        fontFamily: Night.display,
+                        fontVariations: Night.bold,
+                        fontSize: 30,
+                        height: 1.1,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       collection.length == 0
                           ? 'Nothing here yet.'
                           : '${collection.length} amiibo across ${groups.length} '
-                              'series',
+                                'series',
                       style: const TextStyle(color: Night.muted),
                     ),
                   ],
@@ -47,8 +54,12 @@ class CollectionPage extends StatelessWidget {
               SliverToBoxAdapter(
                 child: EmptyState(
                   title: 'Start your shelf',
-                  body: 'Find an amiibo you own, open it and tap “Add to collection”.',
-                  action: FilledButton(onPressed: onBrowse, child: const Text('Find amiibo')),
+                  body:
+                      'Find an amiibo you own, open it and tap “Add to collection”.',
+                  action: FilledButton(
+                    onPressed: onBrowse,
+                    child: const Text('Find amiibo'),
+                  ),
                 ),
               ),
             for (final e in groups.entries) ...[
@@ -58,13 +69,19 @@ class CollectionPage extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(e.key,
-                            style: const TextStyle(
-                                fontFamily: Night.display,
-                                fontVariations: Night.bold,
-                                fontSize: 17)),
+                        child: Text(
+                          e.key,
+                          style: const TextStyle(
+                            fontFamily: Night.display,
+                            fontVariations: Night.bold,
+                            fontSize: 17,
+                          ),
+                        ),
                       ),
-                      Text('${e.value.length}', style: Night.eyebrow(Night.muted)),
+                      Text(
+                        '${e.value.length}',
+                        style: Night.eyebrow(Night.muted),
+                      ),
                     ],
                   ),
                 ),
