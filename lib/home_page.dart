@@ -137,7 +137,7 @@ class _HomePageState extends State<HomePage> {
           if (name.isNotEmpty) '“$name”',
           ?_game,
           ?_series,
-          if (_type != null) '${_type}s',
+          if (_type != null) _type == 'Yarn' ? 'Yarn' : '${_type}s',
         ].join(' · ');
       });
     } on ApiException catch (e) {
